@@ -20,7 +20,29 @@ export default async function handler(req, res) {
   fal.config({ credentials: process.env.FAL_KEY });
   const uploadCache = new Map();
   async function ensureUrl(src) {
+    // If it's already a public URL, return it
     if (src.startsWith("http") && !src.includes("localhost")) return src;
+    
+    // If it's a base64 data URL (from custom uploads), convert and upload
+    if (src.startsWith("data:image/")) {
+      if (uploadCache.has(src)) return uploadCache.get(src);
+      
+      // Extract base64 data and content type
+      const matches = src.match(/^data:image\/(\w+);base64,(.+)$/);
+      if (!matches) throw new Error("Invalid base64 image data");
+      
+      const [, contentType, base64Data] = matches;
+      const buffer = Buffer.from(base64Data, "base64");
+      
+      const url = await fal.storage.upload(buffer, {
+        fileName: `custom-bg-${Date.now()}.${contentType === "png" ? "png" : "jpg"}`,
+        contentType: `image/${contentType}`,
+      });
+      uploadCache.set(src, url);
+      return url;
+    }
+    
+    // Handle local file paths
     let relPath = src;
     if (src.startsWith("http")) {
       // localhost URL => convert to pathname
@@ -110,7 +132,7 @@ ${sentences.map((s, i) => `${i + 1}) ${s}`).join("\n")}`;
   // Generate audio for each sentence with rate limiting and retries
   console.log(`[TTS] Starting audio generation for ${sentences.length} sentences...`);
   const apiKey = process.env.ELEVENLABS_API_KEY || "sk_a878d23828674bc8de0e4685fa4b89566a74b4fb85e5ec2b";
-  const voiceId = "XJ2fW4ybq7HouelYYGcL";
+  const voiceId = "O0icZMAlwjBaJSq6GMJR";
   const MAX_CONCURRENT = 3; // Limit to 3 concurrent requests
   const MAX_RETRIES = 3;
   const RETRY_DELAY = 2000; // 2 seconds
@@ -190,12 +212,15 @@ ${sentences.map((s, i) => `${i + 1}) ${s}`).join("\n")}`;
     );
     const storyId = storyRes.rows[0].id;
 
-    const insertValues = prompts.map((p, idx) => [
+    // Ensure we only create pages for sentences that exist
+    // Use sentences.length to prevent creating pages for extra prompts
+    const pageCount = Math.min(sentences.length, prompts.length, images.length);
+    const insertValues = Array.from({ length: pageCount }, (_, idx) => [
       storyId,
       idx,
-      sentences[idx],
-      images[idx],
-      p,
+      sentences[idx] || "", // Fallback to empty string if somehow missing
+      images[idx] || "",
+      prompts[idx] || "",
       audioResults[idx] || null,
     ]);
     const valuesSql = insertValues

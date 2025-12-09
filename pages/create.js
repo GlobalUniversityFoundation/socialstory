@@ -24,6 +24,8 @@ export default function CreateStory() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [voiceSpeed, setVoiceSpeed] = useState(0.7);
+  const [customBackgrounds, setCustomBackgrounds] = useState([]);
+  const [uploadingBg, setUploadingBg] = useState(false);
   const router = useRouter();
 
   if (loading) {
@@ -39,6 +41,49 @@ export default function CreateStory() {
     .map((s) => s.trim().replace(/^\d+[).\-\s]*/u, "")) // strip leading numbering
     .filter((s) => s.length);
 
+  // Handle custom background upload
+  const handleBackgroundUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate image file
+    if (!file.type.startsWith("image/")) {
+      alert("Please upload an image file");
+      return;
+    }
+
+    setUploadingBg(true);
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const imageDataUrl = event.target.result;
+      const label = prompt("Enter a label for this background:");
+      if (label && label.trim()) {
+        const customBg = {
+          id: `custom-${Date.now()}`,
+          name: label.trim(),
+          img: imageDataUrl, // Base64 data URL
+          isCustom: true,
+        };
+        setCustomBackgrounds((prev) => [...prev, customBg]);
+      }
+      setUploadingBg(false);
+      // Reset file input
+      e.target.value = "";
+    };
+    reader.onerror = () => {
+      alert("Error reading image file");
+      setUploadingBg(false);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // Remove custom background
+  const removeCustomBackground = (id) => {
+    setCustomBackgrounds((prev) => prev.filter((bg) => bg.id !== id));
+    // Also remove from selected if it was selected
+    setBackgroundsSelected((prev) => prev.filter((bg) => bg.id !== id));
+  };
+
   const backgrounds = [
     { id: "bedroom", name: "Bedroom", img: "/backgrounds/bedroom.png" },
     { id: "classroom", name: "Classroom", img: "/backgrounds/classroom.png" },
@@ -46,6 +91,9 @@ export default function CreateStory() {
     { id: "kitchen", name: "Kitchen", img: "/backgrounds/kitchen.png" },
     { id: "playground", name: "Playground", img: "/backgrounds/playground.png" },
   ];
+
+  // Combine default and custom backgrounds
+  const allBackgrounds = [...backgrounds, ...customBackgrounds];
 
   return (
     <div className="relative flex min-h-screen w-full items-start justify-center overflow-y-auto bg-gradient-to-br from-zinc-50 to-zinc-200 py-8 px-4 dark:from-black dark:to-zinc-900">
@@ -266,37 +314,75 @@ export default function CreateStory() {
       {/* Background modal */}
       {bgOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-3xl rounded-lg bg-white p-6 dark:bg-zinc-800 flex flex-col gap-4">
+          <div className="w-full max-w-3xl rounded-lg bg-white p-6 dark:bg-zinc-800 flex flex-col gap-4 max-h-[90vh]">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold">Choose Backgrounds</h2>
               <button onClick={() => setBgOpen(false)} className="text-2xl leading-none">×</button>
             </div>
+            
+            {/* Upload custom background */}
+            <div className="border-b border-zinc-200 dark:border-zinc-700 pb-4">
+              <label className="block mb-2 text-sm font-medium text-zinc-700 dark:text-zinc-200">
+                Upload Custom Background
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleBackgroundUpload}
+                  disabled={uploadingBg}
+                  className="block w-full text-sm text-zinc-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 dark:file:bg-indigo-900/20 dark:file:text-indigo-300"
+                />
+                {uploadingBg && <span className="text-sm text-zinc-500">Uploading...</span>}
+              </div>
+              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                Upload an image and add a label. It will be available for this session.
+              </p>
+            </div>
+
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 overflow-y-auto max-h-96 pr-2">
-              {backgrounds.map((b) => {
+              {allBackgrounds.map((b) => {
                 const selected = backgroundsSelected.some((bg) => bg.id === b.id);
                 return (
-                  <button
-                    key={b.id}
-                    onClick={() => {
-                      setBackgroundsSelected((prev) => {
-                        if (selected) {
-                          return prev.filter((bg) => bg.id !== b.id);
-                        }
-                        return [...prev, b];
-                      });
-                    }}
-                    className={`relative rounded-lg border p-2 transition ${selected ? "border-indigo-600" : "border-transparent hover:border-indigo-500"}`}
-                  >
-                    <div className="relative h-24 w-full">
-                      <Image src={b.img} alt={b.name} fill style={{ objectFit: "cover" }} />
-                    </div>
-                    <span className="mt-2 block text-center text-sm font-medium">{b.name}</span>
-                    {selected && (
-                      <div className="absolute right-2 top-2 h-5 w-5 rounded-full bg-indigo-600 text-xs font-bold text-white flex items-center justify-center">
-                        ✓
+                  <div key={b.id} className="relative">
+                    <button
+                      onClick={() => {
+                        setBackgroundsSelected((prev) => {
+                          if (selected) {
+                            return prev.filter((bg) => bg.id !== b.id);
+                          }
+                          return [...prev, b];
+                        });
+                      }}
+                      className={`relative w-full rounded-lg border p-2 transition ${selected ? "border-indigo-600" : "border-transparent hover:border-indigo-500"}`}
+                    >
+                      <div className="relative h-24 w-full">
+                        {b.isCustom ? (
+                          <img src={b.img} alt={b.name} className="h-full w-full object-cover rounded" />
+                        ) : (
+                          <Image src={b.img} alt={b.name} fill style={{ objectFit: "cover" }} />
+                        )}
                       </div>
+                      <span className="mt-2 block text-center text-sm font-medium">{b.name}</span>
+                      {selected && (
+                        <div className="absolute right-2 top-2 h-5 w-5 rounded-full bg-indigo-600 text-xs font-bold text-white flex items-center justify-center">
+                          ✓
+                        </div>
+                      )}
+                    </button>
+                    {b.isCustom && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeCustomBackground(b.id);
+                        }}
+                        className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-red-500 text-white text-xs flex items-center justify-center hover:bg-red-600"
+                        title="Remove custom background"
+                      >
+                        ×
+                      </button>
                     )}
-                  </button>
+                  </div>
                 );
               })}
             </div>

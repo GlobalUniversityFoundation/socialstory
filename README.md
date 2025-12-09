@@ -35,26 +35,32 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 ## 🚀 Deploy Your App
 
-### Recommended: Railway (Easiest!)
+### 🆓 Want Free Forever?
 
-Railway is the **easiest** option for this app because:
+**Best Free Option**: **Vercel + Neon** (see [FREE_DEPLOY.md](./FREE_DEPLOY.md))
+- ✅ Free forever
+- ✅ Fast and reliable
+- ❌ Video generation disabled (everything else works!)
+
+**Alternative Free**: **Render** (see [FREE_DEPLOY.md](./FREE_DEPLOY.md))
+- ✅ Free tier available
+- ✅ Video generation might work
+- ⚠️ Spins down after inactivity (wakes up automatically)
+
+### 💰 Paid but Easiest: Railway
+
+Railway is the **easiest** option for this app:
 - ✅ One-click deployment from GitHub
 - ✅ PostgreSQL database included
-- ✅ Video generation works (unlike Vercel)
-- ✅ Free $5 credit to start
+- ✅ Video generation works
+- 💰 ~$5-10/month after free credit
 
 **Quick Deploy**: See [DEPLOY.md](./DEPLOY.md) for 5-minute setup guide!
-
-### Alternative: Vercel
-
-For Vercel deployment, see [DEPLOYMENT.md](./DEPLOYMENT.md)
-
-⚠️ **Note**: Video generation won't work on Vercel due to serverless limitations.
 
 ---
 
 ## 📚 Deployment Guides
 
-- **[DEPLOY.md](./DEPLOY.md)** - Quick Railway deployment (recommended)
+- **[FREE_DEPLOY.md](./FREE_DEPLOY.md)** - Free forever options (recommended if you want free!)
+- **[DEPLOY.md](./DEPLOY.md)** - Quick Railway deployment (paid, easiest)
 - **[RAILWAY_DEPLOY.md](./RAILWAY_DEPLOY.md)** - Detailed Railway guide
-- **[DEPLOYMENT.md](./DEPLOYMENT.md)** - Vercel deployment guide

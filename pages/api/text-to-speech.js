@@ -5,7 +5,7 @@ export default async function handler(req, res) {
   if (!text) return res.status(400).json({ error: "Text is required" });
 
   const apiKey = process.env.ELEVENLABS_API_KEY || "sk_a878d23828674bc8de0e4685fa4b89566a74b4fb85e5ec2b";
-  const voiceId = "XJ2fW4ybq7HouelYYGcL";
+  const voiceId = "O0icZMAlwjBaJSq6GMJR";
 
   try {
     // Generate audio - request binary audio (simpler, no timestamps)

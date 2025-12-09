@@ -7,6 +7,28 @@ const fetcher = (url) => fetch(url).then((r) => r.json());
 
 export default function Library() {
   const { data, isLoading } = useSWR("/api/stories", fetcher, { refreshInterval: 10000 });
+  const [regenerating, setRegenerating] = useState(false);
+
+  const handleRegenerateAllVoices = async () => {
+    if (!confirm("This will regenerate audio for all stories using the new voice. This may take a few minutes. Continue?")) {
+      return;
+    }
+
+    setRegenerating(true);
+    try {
+      const response = await fetch("/api/regenerate-all-voices", { method: "POST" });
+      const result = await response.json();
+      if (response.ok) {
+        alert(`Voice regeneration complete! Updated ${result.updated} out of ${result.total} pages.`);
+      } else {
+        alert(`Error: ${result.error || "Failed to regenerate voices"}`);
+      }
+    } catch (error) {
+      alert(`Error: ${error.message}`);
+    } finally {
+      setRegenerating(false);
+    }
+  };
 
   if (isLoading)
     return (
@@ -24,6 +46,27 @@ export default function Library() {
       >
         ← Home
       </Link>
+      
+      {/* Regenerate All Voices Button */}
+      {data && data.length > 0 && (
+        <button
+          onClick={handleRegenerateAllVoices}
+          disabled={regenerating}
+          className="absolute right-4 top-4 inline-flex items-center gap-2 rounded-full bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow backdrop-blur transition hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {regenerating ? (
+            <>
+              <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              Regenerating...
+            </>
+          ) : (
+            "🔄 Regenerate All Voices"
+          )}
+        </button>
+      )}
       <section className="relative mx-auto mb-12 max-w-4xl text-center">
         <h1 className="mb-4 text-4xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-100">
           Your Library
